@@ -1,6 +1,6 @@
 [
   {
-    "content": "Phase 1 - POC: Test Emergent LLM Gemini Nano Banana image generation + JWT/bcrypt auth + MongoDB CRUD in one test_core.py",
+    "content": "Phase 1 - POC: Test Emergent LLM Gemini Nano Banana image generation + JWT/bcrypt auth + MongoDB CRUD",
     "status": "completed"
   },
   {
@@ -8,16 +8,20 @@
     "status": "completed"
   },
   {
-    "content": "Phase 2 - Backend: auth (JWT + Google OAuth), users, prompts CRUD, categories, tags, likes, saves, search, filters, AI preview generation, seed admin",
+    "content": "Phase 2 - Backend: auth (JWT + Google OAuth stub), users, prompts CRUD, categories, tags, likes, saves, search, filters, AI preview generation, seed admin",
     "status": "completed"
   },
   {
     "content": "Phase 2 - Frontend: cyberpunk dark UI, auth pages, browse/search/filters, prompt detail, submit prompt with AI preview, user/creator dashboards, profile, saved prompts",
-    "status": "in_progress"
+    "status": "completed"
   },
   {
-    "content": "Phase 2 - End-to-end testing using testing_agent_v3 (all Phase 2 user stories)",
-    "status": "pending"
+    "content": "Phase 2 - End-to-end testing using testing_agent_v3 (backend 43/43 passed, frontend 95%+ passed)",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 2 - Package project as ZIP + write README + Hostinger VPS deployment outline",
+    "status": "completed"
   },
   {
     "content": "Phase 3 - Monetization: Stripe test + PayPal sandbox, credits, plans, prompt locking, creator earnings, bundles",
@@ -28,7 +32,7 @@
     "status": "pending"
   },
   {
-    "content": "Phase 5 - Blog + newsletter + affiliate/referral + SEO + Hostinger VPS deployment docs + README",
+    "content": "Phase 5 - Blog + newsletter + affiliate/referral + SEO + Hostinger VPS full deployment docs + Dockerfiles",
     "status": "pending"
   }
 ]
