@@ -5,15 +5,15 @@
   },
   {
     "content": "Phase 2 - Get design guidelines from design_agent (cyberpunk premium SaaS)",
-    "status": "in_progress"
+    "status": "completed"
   },
   {
     "content": "Phase 2 - Backend: auth (JWT + Google OAuth), users, prompts CRUD, categories, tags, likes, saves, search, filters, AI preview generation, seed admin",
-    "status": "pending"
+    "status": "completed"
   },
   {
     "content": "Phase 2 - Frontend: cyberpunk dark UI, auth pages, browse/search/filters, prompt detail, submit prompt with AI preview, user/creator dashboards, profile, saved prompts",
-    "status": "pending"
+    "status": "in_progress"
   },
   {
     "content": "Phase 2 - End-to-end testing using testing_agent_v3 (all Phase 2 user stories)",

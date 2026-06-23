@@ -61,6 +61,39 @@ let webpackConfig = {
 };
 
 webpackConfig.devServer = (devServerConfig) => {
+  // Compatibility shim: webpack-dev-server v5 has breaking changes vs the
+  // v4 config that react-scripts 5.0.1 still emits. Translate / drop the
+  // deprecated keys so the dev server boots.
+  // 1) onBefore/onAfterSetupMiddleware -> setupMiddlewares
+  const onBefore = devServerConfig.onBeforeSetupMiddleware;
+  const onAfter = devServerConfig.onAfterSetupMiddleware;
+  if (onBefore || onAfter) {
+    delete devServerConfig.onBeforeSetupMiddleware;
+    delete devServerConfig.onAfterSetupMiddleware;
+    const prevSetup = devServerConfig.setupMiddlewares;
+    devServerConfig.setupMiddlewares = (middlewares, devServer) => {
+      if (onBefore) {
+        try { onBefore(devServer); } catch (e) { /* compat */ }
+      }
+      const result = prevSetup ? prevSetup(middlewares, devServer) : middlewares;
+      if (onAfter) {
+        try { onAfter(devServer); } catch (e) { /* compat */ }
+      }
+      return result;
+    };
+  }
+  // 2) https -> server: 'https' (kept simple: we always run http in dev)
+  if (Object.prototype.hasOwnProperty.call(devServerConfig, "https")) {
+    delete devServerConfig.https;
+  }
+  // 3) Drop other v4-only keys safely
+  ["transportMode", "injectClient", "injectHot", "publicPath"].forEach((k) => {
+    if (k in devServerConfig) delete devServerConfig[k];
+  });
+
+  // Allow all hosts for preview proxy
+  devServerConfig.allowedHosts = "all";
+
   // Add health check endpoints if enabled
   if (config.enableHealthCheck && setupHealthEndpoints && healthPluginInstance) {
     const originalSetupMiddlewares = devServerConfig.setupMiddlewares;

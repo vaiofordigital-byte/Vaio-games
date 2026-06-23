@@ -1,89 +1,96 @@
-from fastapi import FastAPI, APIRouter
-from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
-import os
-import logging
-from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
-import uuid
-from datetime import datetime, timezone
+"""VAIO Prompts - FastAPI entry point.
 
+Bootstraps Mongo, indexes, seeds defaults (admin + sample creator + sample prompts),
+mounts all /api routers, serves /api/uploads/* (AI-generated previews).
+"""
+import logging
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from fastapi import APIRouter, FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.cors import CORSMiddleware
 
 ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
+load_dotenv(ROOT_DIR / ".env")
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+# Local imports (after env loaded)
+from db import close_db, ensure_indexes, get_db, init_db, seed_defaults  # noqa: E402
+from routers.auth_routes import router as auth_router  # noqa: E402
+from routers.prompts import router as prompts_router  # noqa: E402
+from routers.users import router as users_router  # noqa: E402
+from routers.me import router as me_router  # noqa: E402
+from routers.meta import router as meta_router  # noqa: E402
 
-# Create the main app without a prefix
-app = FastAPI()
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+logger = logging.getLogger("vaio")
 
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
+app = FastAPI(title="VAIO Prompts API", version="0.1.0")
 
-
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
-
-# Include the router in the main app
-app.include_router(api_router)
-
+# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+# Static uploads (AI-generated preview images)
+UPLOAD_DIR = ROOT_DIR / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+# Main API router
+api_router = APIRouter(prefix="/api")
+
+
+@api_router.get("/")
+async def root():
+    return {"name": "VAIO Prompts API", "version": "0.1.0", "status": "ok"}
+
+
+@api_router.get("/health")
+async def health():
+    db = get_db()
+    try:
+        await db.command("ping")
+        return {"status": "ok", "db": "ok"}
+    except Exception as e:
+        return {"status": "degraded", "db": str(e)}
+
+
+# Serve uploaded images under /api/uploads/*
+@api_router.get("/uploads/{file_id}")
+async def serve_upload(file_id: str):
+    # Basic safety: only allow chars/digits/dot/hyphen
+    safe = "".join(ch for ch in file_id if ch.isalnum() or ch in (".", "-", "_"))
+    p = UPLOAD_DIR / safe
+    if not p.exists() or not p.is_file():
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="File not found")
+    return FileResponse(p)
+
+
+# Mount sub-routers
+api_router.include_router(auth_router)
+api_router.include_router(prompts_router)
+api_router.include_router(users_router)
+api_router.include_router(me_router)
+api_router.include_router(meta_router)
+
+app.include_router(api_router)
+
+
+@app.on_event("startup")
+async def on_startup():
+    db = init_db()
+    await ensure_indexes(db)
+    await seed_defaults(db)
+    logger.info("VAIO Prompts API ready. DB=%s", db.name)
+
 
 @app.on_event("shutdown")
-async def shutdown_db_client():
-    client.close()
+async def on_shutdown():
+    close_db()
