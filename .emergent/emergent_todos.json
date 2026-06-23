@@ -1,0 +1,34 @@
+[
+  {
+    "content": "Phase 1 - POC: Test Emergent LLM Gemini Nano Banana image generation + JWT/bcrypt auth + MongoDB CRUD in one test_core.py",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 2 - Get design guidelines from design_agent (cyberpunk premium SaaS)",
+    "status": "in_progress"
+  },
+  {
+    "content": "Phase 2 - Backend: auth (JWT + Google OAuth), users, prompts CRUD, categories, tags, likes, saves, search, filters, AI preview generation, seed admin",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2 - Frontend: cyberpunk dark UI, auth pages, browse/search/filters, prompt detail, submit prompt with AI preview, user/creator dashboards, profile, saved prompts",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2 - End-to-end testing using testing_agent_v3 (all Phase 2 user stories)",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 3 - Monetization: Stripe test + PayPal sandbox, credits, plans, prompt locking, creator earnings, bundles",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 4 - Admin panel + analytics + reviews + reports + ratings",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 5 - Blog + newsletter + affiliate/referral + SEO + Hostinger VPS deployment docs + README",
+    "status": "pending"
+  }
+]
